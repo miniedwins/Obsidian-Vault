@@ -128,3 +128,124 @@ Shutdown 完成，想用 CC.EN 讓 controller 重新工作
 | `CC.SHN`    | Host 發出 shutdown 通知（00b = 無通知）                   |
 | `CSTS.SHST` | Controller 回報 shutdown 狀態（00b 正常、01b 處理中、10b 完成） |
 | `CSTS.ST`   | Shutdown 類型（0 = controller、1 = NVM subsystem）    |
+
+==========================================================================
+
+在 NVMe Base Spec 2.3 與 NVMe-MI Spec 2.0 中，**Normal Shutdown** 與 **Abrupt Shutdown** 的核心差異在於**主機斷電前的等待與清理程序、通知機制，以及復電後的初始化恢復時間**。
+
+以下為兩者的詳細比較：
+
+|比較項目|Normal Shutdown|Abrupt Shutdown|
+|:--|:--|:--|
+|**斷電前預期行為**|主機預期會給予 Controller 足夠時間完成關機處理後再斷電。|主機在斷電前**可能等待，也可能不等待**關機處理完成。|
+|**`CC.SHN` 設定值***(Controller Shutdown)*|`01b`|`10b`|
+|**`NSSD.NSSC` 設定值***(NVM Subsystem Shutdown)*|`4E726D6Ch` (`"Nrml"`)|`41627074h` (`"Abpt"`)|
+|**NVMe-MI `SHDNTYP`***(Shutdown 指令)*|`00h`|`01h`|
+|**主機端發起前準備***(PCIe / Memory-based)*|1. 停止送出新 I/O，**允許未完成指令完成**。2. **刪除所有 I/O SQ 與 CQ**。3. 設定 `CC.SHN`。|1. 僅**停止送出新 I/O 指令**。2. **直接設定 `CC.SHN`**（不需等待舊指令或刪除 I/O Queue）。|
+|**AER 非同步事件***(NVM Subsystem Shutdown)*|若 `CSTS.SHST` 為 `00b` 且有未完成的 AER 指令，Controller 必須發出 **`Normal NVM Subsystem Shutdown`** 事件。|不會觸發 `Normal NVM Subsystem Shutdown` 事件，直接對各 Controller 執行 Abrupt Shutdown。|
+|**復電後初始化時間**|恢復時間通常較短。|可能觸發最壞情況逾時（`CAP.TO` / `CRTO.CRIMT`），恢復時間通常較長。|
+
+---
+
+### 關鍵差異補充說明
+
+1. **適用場景與主機端佇列清理（PCIe）**
+    
+    - 執行 **Normal Shutdown** 時，主機應先讓進行中的 I/O 完成，並依序透過 `Delete I/O Submission Queue` 與 `Delete I/O Completion Queue` 清除所有 I/O Queue，最後才觸發關機。進入 PCIe **Runtime D3（RTD3）** 電源狀態時，也必須遵循 Normal Shutdown 的步驟。
+    - 執行 **Abrupt Shutdown** 時，主機只需停止提交新的 I/O 指令即可直接設定 `CC.SHN = 10b`，省略等待舊指令與刪除佇列的步驟。
+    - _(註：在 Fabrics 架構下，主機在發起關機前是否中止未完成指令則屬於實作選擇。)_
+2. **非同步事件通知（Subsystem Shutdown / NVMe-MI）**
+    
+    - 當透過 `NSSD.NSSC` 或 **NVMe-MI Shutdown** 指令發起 **Normal NVM Subsystem Shutdown** 時，所有 `CSTS.SHST = 00b` 且掛有未完成 Asynchronous Event Request（AER）的 Controller，在進入關機前都必須先向主機回報 `Normal NVM Subsystem Shutdown`（Immediate Event `00h`）。
+    - **Abrupt NVM Subsystem Shutdown** 則無此強制事件通知，直接令各 Controller 開始進行緊急關機程序。
+3. **復電後的開機延遲影響**
+    
+    - 由於 Abrupt Shutdown 較為倉促，規格在定義 `CAP.TO` 與 `CRTO.CRIMT` 時特別指出：發生 **Abrupt Shutdown** 後，再次啟用 Controller（`CC.EN` 從 `0` 轉 `1` 至 `CSTS.RDY` 轉 `1`）可能會達到最壞情況的等待時間（worst-case time）。在 Forced Quiescence 的比較中也提到，Abrupt Shutdown 完成並重新上電後的恢復時間通常比 Normal Shutdown 更長。
+4. **兩者的共同點（狀態與斷電計數）**
+    
+    - 無論是 Normal 還是 Abrupt Shutdown，在關機處理進行中（`CSTS.SHST = 01b`），Controller 皆可將進行中的指令以 `Commands Aborted due to Power Loss Notification` 狀態碼中止；完成後都會將 `CSTS.SHST` 設為 `10b`（Controller Shutdown 時 `CSTS.ST = 0`；NVM Subsystem Shutdown 時 `CSTS.ST = 1`），代表媒體已進入 `shutdown` 狀態、可安全斷電。
+    - 若主機在 `CSTS.SHST` 尚未變成 `10b` 前就斷電，無論先前發起的是哪一種 Shutdown，都會導致 SMART / Health Log 中的 **`Unexpected Power Losses`**（舊稱 Unsafe Shutdowns）計數器遞增。
+
+💡 如果你想進一步了解 **Power Loss Signaling（PLN / PLA）** 的 Forced Quiescence 與 Emergency Power Fail 跟這兩種 Shutdown 在狀態轉移上的互動與優先權，我可以幫你整理對照表。
+
+===========================================================================
+
+以下直接依據 **NVMe Base Specification Rev 2.3** 與 **NVMe-MI Specification Rev 2.0** 的原文條文，列出 **Abrupt Shutdown** 與 **Normal Shutdown** 在規格上有明文區別的項目與原文引述：
+
+---
+
+### 1. 斷電前是否等待關機完成的預期（NVMe Base Spec 2.3 — Section 3.1.4.5, Figure 41 `CC.SHN`）
+
+規格在 `CC.SHN`（Shutdown Notification）欄位定義兩者的根本差異在於主機斷電前是否等待 Controller 完成關機：
+
+- **值定義**：`01b` = Normal shutdown notification；`10b` = Abrupt shutdown notification。
+- **原文引述**：
+    
+    > _"For a normal controller shutdown, it is expected that the controller is given time to process the controller shutdown before power is removed. For an abrupt shutdown, the host may or may not wait for the controller shutdown to complete before power is removed."_
+    
+
+---
+
+### 2. PCIe 主機端發起 Shutdown 前的 Queue 清理程序（NVMe Base Spec 2.3 — Section 3.6.1）
+
+在 Memory-based Controller Shutdown（PCIe）流程中，**Normal** 要求主機先等現有指令完成並刪除所有 I/O Queue；**Abrupt** 則只需停止送出新 I/O 指令即可直接觸發：
+
+- **Normal Controller Shutdown 原文引述**：
+    
+    > _"The host should perform the following actions in sequence for a normal controller shutdown:_ _1. If the controller is enabled (i.e., CC.EN (refer to Figure 41) is set to ‘1’):_ _a. Stop submitting any new I/O commands to the controller and allow any outstanding commands to complete;_ _b. If the controller implements I/O queues, then the host should delete all I/O Submission Queues, using the Delete I/O Submission Queue command (refer to section 5.3.4)..._ _c. If the controller implements I/O queues, then the host should delete all I/O Completion Queues, using the Delete I/O Completion Queue command (refer to section 5.3.3); and_ _2. The host should set the Shutdown Notification (CC.SHN) field (refer to Figure 41) to 01b to indicate a normal controller shutdown operation."_
+    
+- **Abrupt Shutdown 原文引述**：
+    
+    > _"The host should perform the following actions in sequence for an abrupt shutdown:_ _1. If the controller is enabled (i.e., CC.EN is set to ‘1’), then stop submitting any new I/O commands to the controller; and_ _2. The host should set the Shutdown Notification (CC.SHN) field (refer to Figure 41) to 10b to indicate an abrupt shutdown operation."_
+    
+- **PCIe D3 電源狀態限制**：進入 D3 狀態時僅允許使用 Normal Shutdown 程序：
+    
+    > _"For entry to the D3 power state (refer to the PCI Express Base Specification), the shutdown steps outlined for a normal controller shutdown should be followed."_
+    
+
+_(註：在 Fabrics 的 Message-based Controller Shutdown（Section 3.6.2）中，規格只區分 Property Set 寫入 `CC.SHN = 01b` 或 `10b`，並未區分上述 Queue 刪除步驟。)_
+
+---
+
+### 3. NVM Subsystem Shutdown 的觸發值與 AER 事件通知（NVMe Base Spec 2.3 — Section 3.1.4.20 Figure 56, Section 3.6.3.1, Section 3.6.3.2, Figure 156）
+
+在 NVM Subsystem 層級，**Normal** 會在關機前強制對掛有未完成 AER 的 Controller 發出 `Normal NVM Subsystem Shutdown` 事件，而 **Abrupt** 沒有此事件通知要求：
+
+- **`NSSD.NSSC` 暫存器寫入值**（Figure 56）：
+    
+    > _"A write of the value 4E726D6Ch ("Nrml") to this field initiates a normal NVM Subsystem Shutdown..."_ _"A write of the value 41627074h ("Abpt") to this field initiates an abrupt NVM subsystem shutdown..."_
+    
+- **Normal NVM Subsystem Shutdown 強制發出 AER 原文引述**（Section 3.6.3.1 / 3.6.3.2）：
+    
+    > _"For each controller in the NVM subsystem for this normal NVM Subsystem Shutdown, if:_ _• CSTS.SHST is set to 00b; and_ _• An outstanding Asynchronous Event Request command exists,_ _then the controller shall issue a Normal NVM Subsystem Shutdown event prior to shutting down the controller."_
+    
+- **Abrupt NVM Subsystem Shutdown 原文引述**（Section 3.6.3.1 / 3.6.3.2）： 僅定義由 `NSSD.NSSC = 41627074h ("Abpt")` 或 NVMe-MI Shutdown 指令觸發各 Controller 進行 Abrupt Shutdown，**未定義對應的 AER 事件**。
+
+---
+
+### 4. NVMe-MI Shutdown 指令（NVMe-MI Spec 2.0 — Section 5.11, Figure 127）
+
+NVMe-MI Shutdown 指令透過 `SHDNTYP`（`00h` = Normal、`01h` = Abrupt）區分，規格對兩者的處理條文如下：
+
+- **Normal 原文引述**：
+    
+    > _"Upon receipt of a Shutdown command specifying a Normal NVM Subsystem Shutdown, then for each Controller in the NVM Subsystem:_ _• if:_ _o CSTS.SHST is cleared to 00b on that Controller; and_ _o An outstanding Asynchronous Event Request command exists on that Controller (refer to the NVM Express Base Specification),_ _then the Controller shall issue a Normal NVM Subsystem Shutdown event prior to shutting down the Controller (refer to the NVM Express Base Specification);_ _• a normal shutdown is initiated on the Controller as specified by the NVM Express Base Specification."_
+    
+- **Abrupt 原文引述**：
+    
+    > _"Upon receipt of a Shutdown command specifying an Abrupt NVM Subsystem Shutdown, then for each Controller in the NVM Subsystem an abrupt shutdown is initiated as specified by the NVM Express Base Specification."_
+    
+
+---
+
+### 5. 復電／重新啟用時的 Controller Ready Worst-Case Timeout（NVMe Base Spec 2.3 — Section 3.1.4.1 Figure 36 `CAP.TO`, Section 3.1.4.21 Figure 57 `CRTO.CRIMT` & `CRTO.CRWMT`）
+
+規格在定義 Controller 重新啟用（`CC.EN` 從 `0` 轉 `1` 至 `CSTS.RDY` 轉 `1`）的最大等待時間時，明確點名 **abrupt shutdown** 是會觸發最壞情況逾時（worst-case time）的情境之一（Normal Shutdown 並未列於此）：
+
+- **`CAP.TO` 原文引述**（Figure 36）：
+    
+    > _"This worst-case time may be experienced after events such as an abrupt shutdown, loss of main power without shutting down the controller, or activation of a new firmware image; typical times are expected to be much shorter."_
+    
+- **`CRTO.CRIMT` 與 `CRTO.CRWMT` 原文引述**（Figure 57）：
+    
+    > _"This worst-case time may be experienced after events such as an abrupt shutdown or activation of a new firmware image; typical times are expected to be much shorter."_
