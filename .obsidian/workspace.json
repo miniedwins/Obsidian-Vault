@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "技術資料/NVMe/NVMe-Base/Reset/Controller Level Reset.md",
+                "file": "技術資料/NVMe/NVMe-Base/Shutdown.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Controller Level Reset"
+              "title": "Shutdown"
             }
           }
         ]
@@ -55,7 +55,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "",
+                "query": "outstanding",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -210,13 +210,15 @@
   },
   "active": "b553ff637574cc81",
   "lastOpenFiles": [
+    "技術資料/NVMe/NVMe-Base/Other/Outstanding Command.md",
+    "技術資料/NVMe/NVMe-Base/Shutdown.md",
+    "技術資料/NVMe/NVMe-Base/Reset/Controller Level Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset/NVM Subsystem Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset/Controller Reset.md",
     "技術資料/NVMe/NVMe-Base/Feature SEL.md",
     "技術資料/NVMe/NVMe-Base/Persistent Memory Region.md",
     "技術資料/NVMe/NVMe-Base/Volatile Write Cache.md",
     "技術資料/NVMe/NVMe-Base/Untitled.md",
-    "技術資料/NVMe/NVMe-Base/Shutdown.md",
     "技術資料/NVMe/NVMe-MI/overlapping.md",
     "技術資料/NVMe/NVMe-Base/Question.md",
     "技術資料/NVMe/NVMe-OPAL/問題.md",
@@ -224,10 +226,8 @@
     "技術資料/NVMe/NVMe-Base/CC.CRIME.md",
     "技術資料/NVMe/NVMe-Base/Host Metadata/GDHM.md",
     "技術資料/NVMe/NVMe-Base/Host Metadata/Supported Capabilities.md",
-    "技術資料/NVMe/NVMe-Base/Other/Outstanding Command.md",
     "技術資料/NVMe/NVMe-Base/Other/Message Based Transport.md",
     "技術資料/NVMe/NVMe-Base/Other/Memory Based Transport.md",
-    "技術資料/NVMe/NVMe-Base/Reset/Controller Level Reset.md",
     "暫存內容/PLN PLA Command.md",
     "暫存內容/BMC.md",
     "暫存內容/重構執行審核提示詞.md",
