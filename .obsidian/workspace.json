@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "技術資料/NVMe/NVMe-Base/Reset and Shutdown.md",
+                "file": "技術資料/NVMe/NVMe-Base/Shutdown.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Reset and Shutdown"
+              "title": "Shutdown"
             }
           }
         ]
@@ -211,11 +211,11 @@
   "active": "b553ff637574cc81",
   "lastOpenFiles": [
     "技術資料/NVMe/NVMe-Base/Reset/Controller Level Reset.md",
+    "技術資料/NVMe/NVMe-Base/Reset/Controller Reset.md",
+    "技術資料/NVMe/NVMe-Base/Reset/NVM Subsystem Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset and Shutdown.md",
     "技術資料/NVMe/NVMe-Base/Shutdown.md",
     "技術資料/NVMe/NVMe-Base/Other/Outstanding Command.md",
-    "技術資料/NVMe/NVMe-Base/Reset/NVM Subsystem Reset.md",
-    "技術資料/NVMe/NVMe-Base/Reset/Controller Reset.md",
     "技術資料/NVMe/NVMe-Base/Feature SEL.md",
     "技術資料/NVMe/NVMe-Base/Persistent Memory Region.md",
     "技術資料/NVMe/NVMe-Base/Volatile Write Cache.md",
