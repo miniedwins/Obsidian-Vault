@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "技術資料/NVMe/NVMe-Base/Controller Shutdown/Controller Shutdown.md",
+                "file": "技術資料/NVMe/NVMe-Base/Host Metadata/GDHM.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Controller Shutdown"
+              "title": "GDHM"
             }
           }
         ]
@@ -55,7 +55,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "outstanding",
+                "query": "Metadata",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -90,7 +90,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 407.8999938964844
+    "width": 310.3000183105469
   },
   "right": {
     "id": "f8f1861296dce550",
@@ -210,6 +210,14 @@
   },
   "active": "b553ff637574cc81",
   "lastOpenFiles": [
+    "技術資料/NVMe/NVMe-Base/Host Metadata/Supported Capabilities.md",
+    "技術資料/NVMe/NVMe-Base/Host Metadata/GDHM.md",
+    "技術資料/NVMe/NVMe-OPAL/ChatGPT/Admin SP.md",
+    "暫存內容/重構執行審核提示詞.md",
+    "暫存內容/重構計畫審核提示詞.md",
+    "暫存內容/code-review.md",
+    "暫存內容/NVMe Study (暫存).md",
+    "技術資料/NVMe/NVMe-Base/Controller Shutdown/Controller Shutdown.md",
     "技術資料/NVMe/NVMe-Base/CC.CRIME.md",
     "技術資料/NVMe/NVMe-Base/FID Supported and Effects Data Structure.md",
     "技術資料/NVMe/NVMe-Base/Feature SEL.md",
@@ -221,21 +229,13 @@
     "技術資料/NVMe/NVMe-Base/Other/Message Based Transport.md",
     "技術資料/NVMe/NVMe-Base/Temperature Threshold/Host Controlled Thermal Management.md",
     "暫存內容/AI 使用程式問題.md",
-    "暫存內容/code-review.md",
     "技術資料/NVMe/NVMe-Base/E2E Data Protection/End-to-end Data Protection.md",
     "技術資料/NVMe/NVMe-Base/Asynchronous Event Request/Asynchronous Event Request.md",
-    "技術資料/NVMe/NVMe-Base/Host Metadata/GDHM.md",
     "技術資料/NVMe/NVMe-Base/Shutdown.md",
     "技術資料/NVMe/NVMe-Base/Reset/Controller Level Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset/Controller Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset/NVM Subsystem Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset and Shutdown.md",
-    "技術資料/NVMe/NVMe-Base/Volatile Write Cache.md",
-    "技術資料/NVMe/NVMe-MI/overlapping.md",
-    "技術資料/NVMe/NVMe-Base/Question.md",
-    "技術資料/NVMe/NVMe-OPAL/問題.md",
-    "技術資料/NVMe/NVMe-MI/Replay.md",
-    "技術資料/NVMe/NVMe-Base/Host Metadata/Supported Capabilities.md",
     "技術資料/NVMe/NVMe-Base/Subsystem Shutdown",
     "技術資料/NVMe/NVMe-Base/Host Metadata",
     "技術資料/NVMe/SANBlaze",
