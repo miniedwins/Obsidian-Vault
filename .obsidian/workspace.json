@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "暫存內容/AI 使用程式問題.md",
+                "file": "技術資料/NVMe/NVMe-Base/Controller Shutdown/Controller Shutdown.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "AI 使用程式問題"
+              "title": "Controller Shutdown"
             }
           }
         ]
@@ -210,32 +210,32 @@
   },
   "active": "b553ff637574cc81",
   "lastOpenFiles": [
+    "技術資料/NVMe/NVMe-Base/CC.CRIME.md",
+    "技術資料/NVMe/NVMe-Base/FID Supported and Effects Data Structure.md",
+    "技術資料/NVMe/NVMe-Base/Feature SEL.md",
+    "技術資料/NVMe/NVMe-Base/Persistent Memory Region.md",
+    "技術資料/NVMe/NVMe-Base/LogPage LIDSP.md",
+    "技術資料/NVMe/NVMe-Base/Other/Memory Based Transport.md",
+    "技術資料/NVMe/NVMe-Base/Other/Outstanding Command.md",
+    "技術資料/NVMe/NVMe-Base/Other/PRP Entry and List.md",
+    "技術資料/NVMe/NVMe-Base/Other/Message Based Transport.md",
+    "技術資料/NVMe/NVMe-Base/Temperature Threshold/Host Controlled Thermal Management.md",
+    "暫存內容/AI 使用程式問題.md",
     "暫存內容/code-review.md",
     "技術資料/NVMe/NVMe-Base/E2E Data Protection/End-to-end Data Protection.md",
-    "技術資料/NVMe/NVMe-Base/Temperature Threshold/Host Controlled Thermal Management.md",
     "技術資料/NVMe/NVMe-Base/Asynchronous Event Request/Asynchronous Event Request.md",
     "技術資料/NVMe/NVMe-Base/Host Metadata/GDHM.md",
-    "暫存內容/AI 使用程式問題.md",
     "技術資料/NVMe/NVMe-Base/Shutdown.md",
     "技術資料/NVMe/NVMe-Base/Reset/Controller Level Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset/Controller Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset/NVM Subsystem Reset.md",
     "技術資料/NVMe/NVMe-Base/Reset and Shutdown.md",
-    "技術資料/NVMe/NVMe-Base/Other/Outstanding Command.md",
-    "技術資料/NVMe/NVMe-Base/Feature SEL.md",
-    "技術資料/NVMe/NVMe-Base/Persistent Memory Region.md",
     "技術資料/NVMe/NVMe-Base/Volatile Write Cache.md",
-    "技術資料/NVMe/NVMe-Base/Untitled.md",
     "技術資料/NVMe/NVMe-MI/overlapping.md",
     "技術資料/NVMe/NVMe-Base/Question.md",
     "技術資料/NVMe/NVMe-OPAL/問題.md",
     "技術資料/NVMe/NVMe-MI/Replay.md",
-    "技術資料/NVMe/NVMe-Base/CC.CRIME.md",
     "技術資料/NVMe/NVMe-Base/Host Metadata/Supported Capabilities.md",
-    "技術資料/NVMe/NVMe-Base/Other/Message Based Transport.md",
-    "技術資料/NVMe/NVMe-Base/Other/Memory Based Transport.md",
-    "暫存內容/PLN PLA Command.md",
-    "暫存內容/BMC.md",
     "技術資料/NVMe/NVMe-Base/Subsystem Shutdown",
     "技術資料/NVMe/NVMe-Base/Host Metadata",
     "技術資料/NVMe/SANBlaze",

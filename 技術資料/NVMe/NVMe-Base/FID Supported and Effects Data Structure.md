@@ -6,16 +6,16 @@
 
 ### 欄位完整定義與內容說明（Figure 267）
 
-|位元區間|欄位名稱|縮寫|詳細功能說明|
-|:--|:--|:--|:--|
-|**Bit 00**|**FID Supported**|**FSUPP**|**特徵支援旗標**：• **`1`**：控制器支援此 Feature Identifier (FID)。• **`0`**：控制器不支援此 FID；此時該結構的所有其他欄位必須強制清為 `0h`。|
-|**Bit 01**|**User Data Content Change**|**UDCC**|**使用者資料內容變更影響**：• **`1`**：修改此 Feature 的屬性可能會變更一個或多個 Namespace 內的使用者資料內容（例如抹除、重構或覆寫）。• **`0`**：修改此 Feature 不會影響任何 Namespace 的使用者資料。|
-|**Bit 02**|**Namespace Capability Change**|**NCC**|**單一命名空間能力變更**：• **`1`**：修改此 Feature 可能會改變單一 Namespace 的功能或屬性（例如邏輯格式變更）。• **`0`**：不影響指定 Namespace 的能力。|
-|**Bit 03**|**Namespace Inventory Change**|**NIC**|**命名空間清單變更**：• **`1`**：修改此 Feature 可能會改變 Namespace 的數量或同時影響多個 Namespace 的功能（例如新增、刪除 Namespace）。• **`0`**：不會改變 Namespace 的數量或跨多個 Namespace 的能力。|
-|**Bit 04**|**Controller Capability Change**|**CCC**|**控制器能力變更**：• **`1`**：修改此 Feature 可能會改變控制器本身的整體能力（例如透過韌體更新或設定改變了 CAP 暫存器回報的支援特性）。• **`0`**：不會變更控制器的基本能力。|
-|**Bits 18:05**|**Reserved**|—|**保留欄位**，填 `0`。|
-|**Bit 19**|**UUID Selection Supported**|**USS**|**UUID 選擇支援**：• **`1`**：控制器支援在對此 FID 發送 `Get Features` 或 `Set Features` 指令時，透過 CDW14 的 UIDX 指定特定供應商自訂的 UUID。• **`0`**：不支援 UUID 選擇。|
-|**Bits 31:20**|**FID Scope**|**FSP**|**特徵作用範圍**：定義修改此 Feature 會影響系統架構中的哪一層級（詳見下方細分說明）。|
+| 位元區間           | 欄位名稱                             | 縮寫        | 詳細功能說明                                                                                                                                         |
+| :------------- | :------------------------------- | :-------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bit 00**     | **FID Supported**                | **FSUPP** | **特徵支援旗標**：• **`1`**：控制器支援此 Feature Identifier (FID)。• **`0`**：控制器不支援此 FID；此時該結構的所有其他欄位必須強制清為 `0h`。                                            |
+| **Bit 01**     | **User Data Content Change**     | **UDCC**  | **使用者資料內容變更影響**：• **`1`**：修改此 Feature 的屬性可能會變更一個或多個 Namespace 內的使用者資料內容（例如抹除、重構或覆寫）。• **`0`**：修改此 Feature 不會影響任何 Namespace 的使用者資料。             |
+| **Bit 02**     | **Namespace Capability Change**  | **NCC**   | **單一命名空間能力變更**：• **`1`**：修改此 Feature 可能會改變單一 Namespace 的功能或屬性（例如邏輯格式變更）。• **`0`**：不影響指定 Namespace 的能力。                                         |
+| **Bit 03**     | **Namespace Inventory Change**   | **NIC**   | **命名空間清單變更**：• **`1`**：修改此 Feature 可能會改變 Namespace 的數量或同時影響多個 Namespace 的功能（例如新增、刪除 Namespace）。• **`0`**：不會改變 Namespace 的數量或跨多個 Namespace 的能力。 |
+| **Bit 04**     | **Controller Capability Change** | **CCC**   | **控制器能力變更**：• **`1`**：修改此 Feature 可能會改變控制器本身的整體能力（例如透過韌體更新或設定改變了 CAP 暫存器回報的支援特性）。• **`0`**：不會變更控制器的基本能力。                                       |
+| **Bits 18:05** | **Reserved**                     | —         | **保留欄位**，填 `0`。                                                                                                                                |
+| **Bit 19**     | **UUID Selection Supported**     | **USS**   | **UUID 選擇支援**：• **`1`**：控制器支援在對此 FID 發送 `Get Features` 或 `Set Features` 指令時，透過 CDW14 的 UIDX 指定特定供應商自訂的 UUID。• **`0`**：不支援 UUID 選擇。             |
+| **Bits 31:20** | **FID Scope**                    | **FSP**   | **特徵作用範圍**：定義修改此 Feature 會影響系統架構中的哪一層級（詳見下方細分說明）。                                                                                              |
 
 ---
 
