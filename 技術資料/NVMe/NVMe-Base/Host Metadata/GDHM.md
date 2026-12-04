@@ -463,3 +463,44 @@ NVMe 規格小組之所以把這段字寫得如此繞口，是為了**防止多�
 |**4b**|`GDHM=0, SEL=001b`|**`"Linux OS"`**|**`V2`** (不變)|**`V2`**|
 
 💡 需要我順便說明在實務測試（例如驗證韌體行為）中，`Set Features` 寫入 `"Linux OS"` 時應該填入哪一個 `Element Type` 與對應的 `Host Metadata Data Structure`（4 KiB）欄位格式嗎？
+
+===========================================================================
+
+針對你的兩個問題，依據 NVMe Base Specification Rev 2.3 的規範定義說明如下：
+
+---
+
+### 1. 覆寫資料時，原有的長度會改變嗎？（Enhanced vs. 非 Enhanced）
+
+這取決於你使用的是 **Controller Metadata（`7Eh`）** 還是 **Enhanced Controller Metadata（`7Dh`）**，兩者的處理機制完全不同：
+
+- **非 Enhanced（Controller Metadata `7Eh` 或 Namespace Metadata `7Fh`）：會改變**
+    
+    - 這兩項 Feature 針對每種 `Element Type` 最多只能保留 1 筆 Descriptor。
+    - 當你使用 `Set Features` 並將 `Element Action (EA)` 設為 **`00b`（Add or Replace Entry）** 時，若該 `Element Type` 已經存在，控制器會用你新傳入的 Descriptor **整個取代（replace）** 原本的 Descriptor。
+    - 由於原本的 Descriptor 會被新資料完全替換，**原有的長度（`ELEN`）就會變成你這次新寫入的長度**（變長或變短皆可）。
+    - 唯一的上限是：取代後的整個 Feature 資料結構總大小**不得超過 4 KiB**；若超過，控制器必須回傳 `Invalid Field in Command` 中止指令。
+- **Enhanced Controller Metadata（`7Dh`）：無法直接覆寫，原長度不會改變**
+    
+    - `7Dh` **禁止使用 `EA = 00b`（Add or Replace Entry）**，若對 `7Dh` 送出 `EA = 00b`，控制器必須回傳 `Invalid Field in Command` 中止指令，且不會修改任何資料。
+    - 若對 `7Dh` 送出 **`EA = 10b`（Add Entry Multiple）**，即使該 `Element Type` 已經存在，控制器也只會**另外新增一筆**，**不得修改任何既有的 Descriptors**——因此原有資料的內容與長度都會維持原樣。
+    - **若要在 `7Dh` 達到「覆寫並改變長度」的效果**：必須分兩步驟進行——先下達 **`EA = 01b`（Delete Entry Multiple）**（將要刪除項目的 `ELEN` 清為 `0h`）刪除舊資料，再下達 **`EA = 10b`（Add Entry Multiple）** 寫入新資料與新長度。
+
+---
+
+### 2. 原有的是 Controller Metadata（`7Eh`），要怎麼變成 Enhanced Controller Metadata（`7Dh`）？
+
+**兩者在規範中是彼此獨立的 Feature Identifier（FID），沒有自動轉換或互通機制：**
+
+- `7Eh` 是為了向下相容舊版 NVMe-MI 1.1 及更早版本的管理控制器而存在；規範明確建議，若控制器同時支援 `7Dh` 與 `7Eh`，主機**不應再使用 `7Eh`**。
+- 兩者各自維護獨立的 Feature 設定值（且在 Controller Level Reset 後各自的 `NMED` 預設值皆歸零為 `0h`），因此不會因為寫入 `7Eh` 就變成 `7Dh`，也不能靠設定某個位元直接轉換。
+
+**若要將既有的 `7Eh` 資料切換／搬移到 `7Dh`，主機端需按以下步驟處理：**
+
+1. **讀出 `7Eh` 現有資料**（若需要保留舊資料）： 發送 `Get Features`，指定 **`FID = 7Eh`**、`SEL = 000b`（Current）、`GDHM = 0`，取得目前存在 `7Eh` 內的 4 KiB Host Metadata 資料結構。
+2. **改以 `7Dh` 寫入**： 發送 `Set Features`，將 **`FID` 改為 `7Dh`**、**`EA` 設為 `10b`（Add Entry Multiple）**，將步驟 1 讀出的 Descriptors（或新的 Metadata）寫入 `7Dh`。後續所有讀取與寫入操作都改針對 `FID = 7Dh` 進行。
+3. **清除舊的 `7Eh`（選用）**： 如果不想讓 `7Eh` 繼續殘留舊資料，可以再發送一次 `Set Features` 指定 **`FID = 7Eh`**、**`EA = 01b`（Delete Entry Multiple）**（將對應 Descriptors 的 `ELEN` 設為 `0h`）將其刪除；或者在下一次 Controller Level Reset 後，`7Eh` 也會自動清空（`NMED = 0h`）。
+
+---
+
+💡 如果你需要確認在 `EA = 01b`（Delete Entry Multiple）刪除 `7Dh` 中**同一個 `Element Type` 有多筆不同內容**時的比對規則，或是需要實作 `4 KiB` 資料結構的 byte 排列範例，我可以再幫你補充說明。
