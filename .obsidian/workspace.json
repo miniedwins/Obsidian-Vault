@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "暫存內容/AI 使用程式問題.md",
+                "file": "技術資料/NVMe/NVMe-Base/Identify CNS.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "AI 使用程式問題"
+              "title": "Identify CNS"
             }
           }
         ]
@@ -210,12 +210,13 @@
   },
   "active": "b553ff637574cc81",
   "lastOpenFiles": [
+    "暫存內容/AI 使用程式問題.md",
+    "技術資料/NVMe/NVMe-Base/Identify CNS.md",
     "暫存內容/重構計畫審核提示詞.md",
     "暫存內容/TEST.md",
     "暫存內容/Code Review.md",
     "暫存內容/任務提示詞.md",
     "暫存內容/code-review.md",
-    "暫存內容/AI 使用程式問題.md",
     "暫存內容/API 文件說明.md",
     "暫存內容/NVMe Study (暫存).md",
     "暫存內容/PLN PLA Command.md",
@@ -235,7 +236,6 @@
     "技術資料/NVMe/NVMe-Base/FID Supported and Effects Data Structure.md",
     "技術資料/NVMe/NVMe-Base/Feature SEL.md",
     "技術資料/NVMe/NVMe-Base/Persistent Memory Region.md",
-    "技術資料/NVMe/NVMe-Base/LogPage LIDSP.md",
     "技術資料/NVMe/NVMe-Base/Subsystem Shutdown",
     "技術資料/NVMe/NVMe-Base/Host Metadata",
     "技術資料/NVMe/SANBlaze",
