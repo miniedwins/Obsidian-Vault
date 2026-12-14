@@ -196,3 +196,51 @@
 ---
 
 🔍 如果您需要確認 `LREV` 在更早之前的 NVMe 版本（例如 NVMe 1.4 的 `01h` 或 NVMe 2.0 的 `02h`）與目前 `03h` 之間具體多了哪些欄位，或是想對照某幾種特定事件 `ETR` 的完整 Byte Offset，我可以再幫您整理。
+
+===========================================================================
+
+**Persistent Event Log Page**（Header）中的 **`Timestamp (TSTMP)`** 與 **Persistent Event Format**（單筆事件）中的 **`Event Timestamp (ETSTP)`**，兩者雖然都是 8 bytes 的時間戳記欄位，但在**「記錄的時間點（語意）」**與**「採用的資料結構（是否包含屬性欄位）」**上有明確差異。
+
+---
+
+### 核心差異總覽
+
+|比較項目|Persistent Event Log Page (`TSTMP`)|Persistent Event Format (`ETSTP`)|
+|:--|:--|:--|
+|**所屬位置**|Persistent Event Log Header（Bytes `27:20`）|單筆事件的 Event Header（Bytes `13:06`）|
+|**記錄的時間點**|**建立報告上下文（Reporting Context）當下**的時間|**該筆事件發生當下**的時間|
+|**採用的資料結構**|**Figure 415**（Get Features 格式）|**Figure 414**（Set Features 格式）|
+|**Bytes `05:00`**|時間值（毫秒）|時間值（毫秒，自 1970-01-01 00:00:00 UTC 起算）|
+|**Byte `06`**|**`Timestamp Attribute (TSTMPS)`**（含來源與同步狀態）|**Reserved**（保留）|
+|**Byte `07`**|Reserved|**Reserved**（保留）|
+
+---
+
+### 一、 記錄的時間點與用途差異
+
+1. **Persistent Event Log Page — `Timestamp (TSTMP)`（Bytes `27:20`）**：
+    - 記錄的是**「建立報告上下文（Reporting Context）時」**的時間戳記。
+    - 由於整份日誌只有一個 Header，這個時間點代表的是主機開始讀取這份日誌快照當下的控制器時間基準，方便主機將該次讀取動作與系統時間對齊。
+2. **Persistent Event Format — `Event Timestamp (ETSTP)`（Bytes `13:06`）**：
+    - 記錄的是**「該筆事件實際發生時」**的時間戳記。
+    - 每筆事件各自擁有自己的 `ETSTP`，用來精確標記各事件（如 Firmware Commit、Thermal Excursion、Hardware Error 等）發生的時間點。
+
+---
+
+### 二、 採用的資料結構差異（Figure 415 vs. Figure 414）
+
+1. **Log Page Header 的 `TSTMP` 使用 Figure 415（Get Features 格式）**： 除了 Bytes `05:00` 存放 48-bit 毫秒時間外，**Byte `06` 還帶有 `Timestamp Attribute (TSTMPS)` 欄位**，能讓主機判讀這組時間的可信度與來源：
+    
+    - **Bits `03:01` — `Timestamp Origin (TSTMPO)`**：
+        - `000b`：時間戳記是由最近一次 Controller Level Reset 初始化為 `0h`（此時 Bytes `05:00` 代表自上次 Reset 以來的毫秒數）。
+        - `001b`：時間戳記是由主機透過 `Set Features` 初始化（此時 Bytes `05:00` 為設定值加上經過的毫秒數，若超過 \(2^{48}\) 則取模數）。
+    - **Bit `00` — `Synch (SYNC)`**：
+        - `0b`：控制器自初始化後持續以毫秒為單位計時。
+        - `1b`：控制器在特定期間（例如進入非運行電源狀態）可能曾停止計時，時間值可能會少算這段未計數的間隔。
+2. **單筆事件的 `ETSTP` 使用 Figure 414（Set Features 格式）**：
+    
+    - 結構較單純：僅 **Bytes `05:00`** 存放 48-bit 時間值（格式規範定義為自 1970 年 1 月 1 日 00:00:00 UTC 起算的毫秒數），而 **Bytes `07:06` 則皆為 Reserved**，不包含 `TSTMPO` 與 `SYNC` 等屬性旗標。
+
+---
+
+💡 因為事件本身的 `ETSTP` 沒有攜帶是否經歷過重置或電源狀態停止計時的屬性旗標，實務上常會搭配 **Timestamp Change Event（`03h`）** 或 **Power-on or Reset Event（`04h`）** 一起判讀——需要我補充這兩種事件如何協助主機還原或校準歷史事件的時間軸嗎？
