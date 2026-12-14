@@ -208,8 +208,9 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "b553ff637574cc81",
+  "active": "7b78dabe3315ad92",
   "lastOpenFiles": [
+    "技術資料/NVMe/NVMe-Base/Sanitize/Sanitize (範本改寫).md",
     "技術資料/NVMe/NVMe-Base/Other/Message Based Transport.md",
     "技術資料/NVMe/NVMe-Base/Multiple IO Command Sets.md",
     "技術資料/NVMe/NVMe-Base/Other/Memory Based Transport.md",
@@ -235,7 +236,6 @@
     "暫存內容/BMC.md",
     "技術資料/NVMe/NVMe-Base/Host Metadata/GDHM.md",
     "技術資料/NVMe/NVMe-Base/Host Metadata/Supported Capabilities.md",
-    "技術資料/NVMe/NVMe-OPAL/ChatGPT/Admin SP.md",
     "技術資料/NVMe/NVMe-Base/Subsystem Shutdown",
     "技術資料/NVMe/NVMe-Base/Host Metadata",
     "技術資料/NVMe/SANBlaze",
