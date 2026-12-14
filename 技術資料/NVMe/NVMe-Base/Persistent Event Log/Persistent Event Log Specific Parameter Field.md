@@ -138,3 +138,61 @@
 ---
 
 💡 如果您正在規劃主機端的讀取或測試流程，我可以幫您整理當 `11b` 發現 `RCE = 1`（已被其他端點佔用上下文）或 `GNUM` 不一致時的具體重試與容錯處理建議。
+
+
+===========================================================================
+
+### 一、 `GNUM_1` 與 `GNUM_2` 不一樣時，能分別讀取 `GNUM_1` 和 `GNUM_2` 的所有日誌嗎？
+
+**不能，也不需要分別讀取。** 在 NVMe 規範中，**沒有**讓主機指定讀取「某個特定 `GNUM`（例如 `GNUM_1` 或 `GNUM_2`）」的指令參數。
+
+#### 1. 為什麼無法分開讀取 `GNUM_1` 與 `GNUM_2`？
+
+- **系統內只有一份日誌本體**：控制器裡只有一組持續更新的 Persistent Event Log（從 `Persistent Event 0` 到 `Persistent Event N`）。`GNUM`（Bytes `373:372`）只是 Header 裡的一個 16-bit 計數器，每當「建立新的報告上下文」且「日誌內容與上次建立上下文時不同」，它就會加 `1`。
+- **`GNUM_1 != GNUM_2` 代表「讀到一半快照失效了」**：當您分多次讀取時，若開始前讀到的 `GNUM_1` 與讀完後再讀的 `GNUM_2` 不一致，代表在這段讀取期間，原本鎖定資料用的**報告上下文可能已經遺失**（例如讀取逾時、發生 Reset，或被其他主機／管理介面釋放並重建），導致前半段與後半段拼起來的資料可能來自不同狀態的快照、內容已經錯亂無效。
+
+#### 2. 遇到不一致時，正確的讀取做法是什麼？
+
+規範明確指出，當 `GNUM_1` 與 `GNUM_2` 不相符時，主機軟體應該**直接捨棄這次讀到一半的資料，並從頭重新讀取整份日誌**：
+
+1. **建立上下文並取得新基準**：發送 `Action = 11b`（Establish Context and Read 512 Bytes of Header），取得目前最新的 **`GNUM_new`** 與總長度 **`TLL`**。（若上一步發現 `RCE = 1` 代表還殘留舊上下文，可視情況先確認或釋放。）
+2. **分段讀完所有事件**：透過 `Action = 00b` 搭配 `LPOL`/`LPOU` 偏移量，從 Offset `512` 開始把直到 `TLL - 1` 的事件資料讀完。
+3. **再次驗證 `GNUM`**：全部讀完後重讀 Header 中的 `GNUM`，確認它仍然等於 **`GNUM_new`**。只要前後一致，您手上的這份資料就已經是完整且有效的最新日誌（原本在 `GNUM_1` 裡的舊事件只要沒被容量上限淘汰，也都會包含在這份新日誌中，並加上期間新發生的事件）。
+4. **釋放上下文**：確認無誤後，發送 `Action = 10b`（Release Context）釋放報告上下文。
+
+---
+
+### 二、 `Log Revision (LREV)` 詳細說明與舉例
+
+#### 1. 定義與位置
+
+**`Log Revision (LREV)`** 位於 **Persistent Event Log Header 的 Byte `16`**。在 NVMe Base Specification Revision 2.3 中，此欄位固定設為 **`03h`**。
+
+#### 2. 管轄範圍：只管「外框結構」，不管「事件內文」
+
+規範把 Persistent Event Log 的版本控制拆成兩層，**`LREV` 只負責第一層（外框）**：
+
+- **`LREV` 涵蓋的範圍（外框）**：
+    1. **Persistent Event Log Header（512 bytes 標頭）** 的欄位定義與排列方式；
+    2. **Persistent Event Format（每筆事件共通的事件標頭，Event Header）** 的欄位定義與長度計算規則。
+- **`LREV` 不涵蓋的範圍（內文）**：
+    - 每筆事件裡面 **`Event Data (ED)`** 的內容格式，**不由 `LREV` 管理**，而是由該筆事件標頭 Byte `01` 的 **`Event Type Revision (ETR)`** 各自獨立管理。
+
+#### 3. 實務舉例說明
+
+假設您正在開發一套 NVMe Log 解析器（Parser），讀進來一段二進位資料：
+
+- **範例 A：先看 `LREV = 03h`，才知道「整份日誌的外框怎麼切」** 解析器先讀取 Byte `16`，看到 `LREV = 03h` 後，就能確定外層框架的解析規則：
+    
+    - Header 總長度是 `LHL + 20` bytes，Bytes `373:372` 是 `GNUM`，Bytes `377:374` 是 `RCI`（報告上下文資訊），Bytes `511:480` 是 `SEB`。
+    - 從 Offset `512` 開始的每一筆事件，其事件標頭格式都遵循規範的共通結構：Byte `00` 是 `ET`、Byte `01` 是 `ETR`、Byte `02` 是 `EHL`、Byte `03` 是 `EHAI`（含 Port Identifier Type）、Bytes `15:14` 是 `PELPID`，而這筆事件的總長度固定用 `EL + EHL + 3` bytes 計算。
+    - _如果未來 NVMe 新版規範要在 512-byte Header 裡調整既有欄位結構，或修改每筆事件共通標頭的長度算法，屆時就會把 `LREV` 升級（例如變成 `04h`）。_
+- **範例 B：同一份 `LREV = 03h` 的日誌裡，不同事件內文各有自己的 `ETR`** 當解析器用 `LREV = 03h` 切出裡面的事件後，要解讀 `Event Data` 時就改看該筆事件的 `ETR`（Byte `01`）：
+    
+    - 讀到第一筆是 **Timestamp Change Event（`ET = 03h`）**，其標頭顯示 **`ETR = 01h`**，Parser 就知道它的 `Event Data` 是 `Previous Timestamp`（Bytes `07:00`）接 `Milliseconds Since Reset`（Bytes `15:08`）。
+    - 讀到第二筆是 **Sanitize Completion Event（`ET = 0Ah`）**，其標頭顯示 **`ETR = 02h`**（因為該事件曾在規範演進中調整過 `Event Data` 欄位定義），Parser 就用 `02h` 版的結構去解讀 `SPROG`、`SSTAT`、`CINFO` 與 `NSID`。
+    - **拆開設計的好處**：未來如果只有 `Sanitize Completion Event` 需要擴充新欄位，只要把該事件的 `ETR` 從 `02h` 升成 `03h` 即可；整份日誌的 **`LREV` 依然維持 `03h` 不變**，其他所有事件類型的解析程式完全不用改寫。
+
+---
+
+🔍 如果您需要確認 `LREV` 在更早之前的 NVMe 版本（例如 NVMe 1.4 的 `01h` 或 NVMe 2.0 的 `02h`）與目前 `03h` 之間具體多了哪些欄位，或是想對照某幾種特定事件 `ETR` 的完整 Byte Offset，我可以再幫您整理。
